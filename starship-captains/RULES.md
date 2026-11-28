@@ -121,6 +121,10 @@ because you cannot un-see it.
   Research, Awaken the Dormant Lab, First Contact) print the **round gear with arrows**,
   which is the *recycling* icon (rulebook p. 11), not the blue research chip. So the tech
   may replace one already installed; the only thing given up is the edge bonuses.
+- **Adapters.** The four beta adapters print "This can replace an existing tech", so any
+  research effect, even a plain one on a full board, may put one over an installed tech.
+  The replaced tech is discarded and the adapter's edge bonuses pay as usual. A damaged
+  slot stays closed.
 
 ### Station tiles read left to right, apex down
 

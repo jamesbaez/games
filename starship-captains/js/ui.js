@@ -460,16 +460,18 @@ const tokenName = (c) => (c?.t === 'art' ? `Artifact ${ART[c.id] ?? ''}` : c?.t 
 const missionFrame = (s) => [...(s.pending ?? [])].reverse().find((f) => f.k === 'mission') ?? null;
 
 function techAskHtml(s, p, f) {
+  // The slots depend on the card: an adapter may replace a tech where plain research can't.
   const cards = techChoices(s, f);
-  const slots = techSlotChoices(p, f);
-  if (!cards.length || !slots.length) {
-    return `<p class="muted">${!slots.length ? 'No free tech slot — repair one first.' : 'No tech available.'}</p>${choose('Continue', 'skip')}`;
+  const slotsFor = (card) => techSlotChoices(p, f, card);
+  if (!cards.some((card) => slotsFor(card).length)) {
+    return `<p class="muted">${cards.length ? 'No free tech slot — repair one first.' : 'No tech available.'}</p>${choose('Continue', 'skip')}`;
   }
   return `${cards.map((card) => {
     const d = techDef(card);
+    const slots = slotsFor(card);
     return `<div class="tech-opt"><b>${esc(d.name)}</b> ${pic('techs/' + card)}
       ${d.text ? `<div class="muted">${esc(d.text)}</div>` : ''}
-      <div class="btns">${slots.map((i) => {
+      <div class="btns">${slots.length ? '' : '<span class="muted">No free tech slot.</span>'}${slots.map((i) => {
         const bonus = bonusesFor(s, p, i, d).map(bonusName).join(' + ');
         const taken = p.techSlots[i].tech ? ` (recycle ${esc(techDef(p.techSlots[i].tech).name)})` : '';
         return choose(`Slot ${i + 1}${taken}${bonus ? ` — ${bonus}` : ''}`, { card, slot: i });

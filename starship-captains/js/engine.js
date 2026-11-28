@@ -402,11 +402,13 @@ export function techChoices(s, f) {
   return f.pool ?? [...s.tech.row, ...s.tech.omega].filter(Boolean);
 }
 
-// Which tech slots this research effect can fill. Damaged slots are closed until repaired;
-// an occupied slot is only available to a recycle effect.
-export function techSlotChoices(p, f) {
+// Which tech slots this research effect can fill with this card. Damaged slots are closed
+// until repaired; an occupied slot is only available to a recycle effect, or to an adapter,
+// which prints "this can replace an existing tech" and so recycles under any research.
+export function techSlotChoices(p, f, card) {
+  const replace = f.recycle || techDef(card)?.when === 'replacesTech';
   return p.techSlots.map((sl, i) => ({ sl, i }))
-    .filter(({ sl }) => !sl.dmg && (!sl.tech || f.recycle))
+    .filter(({ sl }) => !sl.dmg && (!sl.tech || replace))
     .map(({ i }) => i);
 }
 
@@ -1303,13 +1305,14 @@ function choose(s, p, opt) {
       else fr.phase = 'done';
       break;
     }
-    // Install a tech in a slot. Research needs an empty, undamaged slot; recycling may
-    // also replace a tech already there. With no legal slot the effect simply does nothing.
+    // Install a tech in a slot. Research needs an empty, undamaged slot; recycling, or an
+    // adapter, may also replace a tech already there. With no legal slot the effect simply
+    // does nothing.
     case 'tech': {
       if (opt === 'skip') { log(s, `${p.name} researches nothing.`); break; }
       const { card, slot } = opt ?? {};
       if (!techChoices(s, f).includes(card)) fail('That tech is not available.');
-      if (!techSlotChoices(p, f).includes(slot)) {
+      if (!techSlotChoices(p, f, card).includes(slot)) {
         fail(p.techSlots[slot]?.dmg ? 'That tech slot is damaged; repair it first.'
           : p.techSlots[slot]?.tech ? 'That tech slot already holds a tech.'
           : 'No such tech slot.');

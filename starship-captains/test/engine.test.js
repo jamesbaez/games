@@ -360,8 +360,8 @@ function pick(s) {
     return from ? { from, to: 'r' } : 'skip';
   }
   if (f.q === 'tech') {
-    const slots = techSlotChoices(p, f);
     const card = techChoices(s, f)[0];
+    const slots = techSlotChoices(p, f, card);
     return slots.length && card ? { card, slot: slots[0] } : 'skip';
   }
   if (f.q === 'peekMissions') return 'ok';
@@ -677,6 +677,27 @@ test('a damaged or occupied slot refuses a tech, but recycling replaces one', ()
   assert.ok(out.tech.discard.includes('jump_drive'), 'the old tech is discarded');
   // Even recycling cannot use a damaged slot.
   expectError(() => act(r, { type: 'choose', opt: { card: 'fleet_comms', slot: 0 } }));
+});
+
+test('an adapter can replace an existing tech under plain research', () => {
+  const s = newGame();
+  const p = s.players[0];
+  s.tech.row[0] = 'supply_adapter';
+  s.tech.row[1] = 'fleet_comms';
+  p.techSlots.forEach((sl) => { sl.tech = 'jump_drive'; sl.dmg = false; });
+  p.techSlots[0] = { tech: null, dmg: true };
+
+  const g = act(s, { type: 'activate', room: 'science', with: { fig: 'b' } });
+  const f = ask(g);
+  assert.ok(!f.recycle, 'the Science room is plain research');
+  assert.deepEqual(techSlotChoices(p, f, 'fleet_comms'), [], 'a full board has no room for an ordinary tech');
+  assert.deepEqual(techSlotChoices(p, f, 'supply_adapter'), [1, 2, 3, 4, 5], 'but an adapter may replace any undamaged one');
+  expectError(() => act(g, { type: 'choose', opt: { card: 'fleet_comms', slot: 1 } }));
+  expectError(() => act(g, { type: 'choose', opt: { card: 'supply_adapter', slot: 0 } }));
+
+  const out = act(g, { type: 'choose', opt: { card: 'supply_adapter', slot: 1 } });
+  assert.equal(out.players[0].techSlots[1].tech, 'supply_adapter');
+  assert.ok(out.tech.discard.includes('jump_drive'), 'the old tech is discarded');
 });
 
 test('the tech board refills from the alpha-beta deck at the end of the turn', () => {

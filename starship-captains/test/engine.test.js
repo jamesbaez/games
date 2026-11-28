@@ -859,24 +859,40 @@ test('the display cases let stored artifacts and pirate tokens pay as medals', (
   expectError(() => act(t, { type: 'train', from: D.CADET, to: 'r' }));
 });
 
-test('Repair Bots and the Wormhole Generator rewrite the move tech bonus', () => {
-  // Slot 1's right edge must match slot 2's left edge ('med'), so use a 'mov' pairing:
-  // slot 0's R and slot 1's L both carry 'mov' once a card with R ['mov'] goes in slot 0.
+test('Repair Bots doubles a repair bonus; the Wormhole Generator makes a move a jump', () => {
+  // Repair Bots prints the REPAIR icon, not the move icon: "Any repair tech bonus is now
+  // 2 repairs", confirmed by the appendix ("you can do up to 2 repairs instead").
   const base = newGame();
   base.players[0].techSlots.forEach((sl) => { sl.tech = null; sl.dmg = false; });
-  base.tech.row = base.tech.row.filter((c) => c !== 'blast_phasers');
-  base.tech.row.unshift('blast_phasers'); // L ['med'], R ['mov']
-  base.tech.row.length = D.TECH_ROW;
 
   // Slot 1's left edge prints 'mov', so a card in slot 0 whose right edge prints 'mov' pairs.
-  const icons = bonusesFor(base, base.players[0], 0, D.techDef('blast_phasers'));
-  assert.deepEqual(icons, ['mov']);
-
-  const bots = structuredClone(base);
-  bots.players[0].techSlots[4] = { tech: 'repair_bots', dmg: false };
-  let g = act(bots, { type: 'activate', room: 'science', with: { fig: 'b' } });
+  const move = structuredClone(base);
+  move.tech.row = ['blast_phasers', ...move.tech.row.filter((c) => c !== 'blast_phasers')]
+    .slice(0, D.TECH_ROW);                       // blast_phasers: L ['med'], R ['mov']
+  assert.deepEqual(bonusesFor(move, move.players[0], 0, D.techDef('blast_phasers')), ['mov']);
+  move.players[0].techSlots[4] = { tech: 'wormhole_generator', dmg: false };
+  let g = act(move, { type: 'activate', room: 'science', with: { fig: 'b' } });
   g = act(g, { type: 'choose', opt: { card: 'blast_phasers', slot: 0 } });
-  assert.equal(ask(g).q, 'repair', 'the move bonus became a repair');
+  assert.equal(ask(g).q, 'jump', 'the move bonus became a jump');
+
+  // Slot 2's right edge prints 'rep', so a card in slot 3 whose left edge prints 'rep' pairs.
+  const rep = structuredClone(base);
+  const card = D.TECHS.find((t) => (t.L ?? []).includes('rep') && t.id !== 'repair_bots').id;
+  rep.tech.row = [card, ...rep.tech.row.filter((c) => c !== card)].slice(0, D.TECH_ROW);
+  assert.deepEqual(bonusesFor(rep, rep.players[0], 3, D.techDef(card)), ['rep']);
+  rep.players[0].excess = 2;                     // the only thing repairable, so no question
+  rep.players[0].techSlots[5] = { tech: 'repair_bots', dmg: false };
+  let h = act(rep, { type: 'activate', room: 'science', with: { fig: 'b' } });
+  h = act(h, { type: 'choose', opt: { card, slot: 3 } });
+  assert.equal(ask(h), null, 'nothing to choose: excess is repaired without asking');
+  assert.equal(h.players[0].excess, 0, 'both repairs happened');
+
+  // Without Repair Bots the same bonus repairs once.
+  const plain = structuredClone(rep);
+  plain.players[0].techSlots[5] = { tech: null, dmg: false };
+  let k = act(plain, { type: 'activate', room: 'science', with: { fig: 'b' } });
+  k = act(k, { type: 'choose', opt: { card, slot: 3 } });
+  assert.equal(k.players[0].excess, 1);
 });
 
 test('Stealth Paint ignores pirates you fly past and the first damage of a mission', () => {

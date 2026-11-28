@@ -331,8 +331,10 @@ export const TECHS = [
   t('artifact_display', 'Artifact Display', ['rep', 'med'], ['rep'], { when: 'spendAs', tok: 'art', text: 'A stored artifact can be spent as a medal.' }),
   t('trophy_display', 'Trophy Display', ['rep'], ['mov'], { when: 'spendAs', tok: 'pir', text: 'A stored pirate token can be spent as a medal.' }),
   // -- alpha: icon conversions -------------------------------------------------------
-  t('repair_bots', 'Repair Bots', ['rep'], ['rep', 'mov'], { when: 'convert', from: 'mov', to: 'rep', text: 'Any move tech bonus is now a repair.' }),
-  t('wormhole_generator', 'Wormhole Generator', ['med', 'mov'], ['mov'], { when: 'convert', from: 'mov', to: 'jump', text: 'Any move tech bonus is now a jump.' }),
+  // "Any [repair] tech bonus is now [repair][repair]", confirmed by the appendix: "when you
+  // get a repair as a tech bonus, you can do up to 2 repairs instead".
+  t('repair_bots', 'Repair Bots', ['rep'], ['rep', 'mov'], { when: 'convert', from: 'rep', becomes: ['repair', 2], text: 'Any repair tech bonus is now 2 repairs.' }),
+  t('wormhole_generator', 'Wormhole Generator', ['med', 'mov'], ['mov'], { when: 'convert', from: 'mov', becomes: 'jump', text: 'Any move tech bonus is now a jump.' }),
   t('universal_translator', 'Universal Translator', ['med'], ['rep'], { when: 'anyTrackIsAny', text: 'An advance on a named faction track may be made on any track instead.' }),
   t('hyper_charger', 'Hyper-Charger', ['mov'], ['rep', 'mov'], { when: 'moveOrJumpAsRepair', text: 'Each move or jump can be a repair instead.' }),
   t('auxiliary_engine', 'Auxiliary Engine', ['mov'], ['rep', 'med'], { when: 'extraMovePerTurn', text: 'Once per turn, when moving: one extra move.' }),

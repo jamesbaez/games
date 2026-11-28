@@ -309,15 +309,14 @@ const hasAbility = (s, p, when, test = () => true) => abilities(s, p, when).some
 // Which bonus each matching edge icon pays out, in the order they are printed.
 const BONUS_FX = { rep: ['repair', 1], med: ['medal', 1], mov: 'move' };
 
-// Repair Bots and the Wormhole Generator rewrite what a move bonus pays out, and the
-// Training Holovisor adds a free training to a medal bonus.
+// Repair Bots and the Wormhole Generator rewrite what a bonus icon pays out - each names
+// the icon it replaces and what it becomes - and the Training Holovisor adds a free
+// training to a medal bonus.
 function bonusEffects(s, p, icons) {
   const fx = [];
   for (const ic of icons) {
     let tok = BONUS_FX[ic];
-    for (const d of abilities(s, p, 'convert')) {
-      if (d.from === ic) tok = d.to === 'rep' ? ['repair', 1] : d.to;
-    }
+    for (const d of abilities(s, p, 'convert')) if (d.from === ic) tok = d.becomes;
     fx.push(tok);
     if (ic === 'med' && hasAbility(s, p, 'medalBonusTrains')) fx.push('freeTrain');
   }

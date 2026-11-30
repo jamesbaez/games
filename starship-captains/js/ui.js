@@ -394,8 +394,11 @@ function askHtml(s, p) {
       ${choose('Leave it behind', 'drop', { cls: 'secondary' })}`,
     track: () => `${D.FACTIONS.map((fa) => choose(`${esc(fa.name)}${f.suggest === fa.id ? ' (as printed)' : ''}`, fa.id)).join('')}`,
     tech: () => techAskHtml(s, p, f),
-    peekMissions: () => `<p>Choose which mission comes up next:</p>
-      ${f.pool.map((id) => choose(missionLabel(id), id)).join('')}`,
+    // Information only: the cards stay where they are, so there is nothing to pick. Each
+    // mission is a button that opens its picture, since the name alone says little.
+    peekMissions: () => `<p>The next missions, in the order they will be dealt. Nothing changes — tap one to see its card:</p>
+      ${f.pool.map((id, i) => `<button class="secondary" data-img="img/missions/${id}.webp">${i + 1}. ${missionLabel(id)} 🖼</button>`).join('')}
+      ${choose('Continue', 'ok')}`,
     line: () => {
       const mf = missionFrame(s);
       const m = mf && missionDef(mf.id);
@@ -429,7 +432,7 @@ function askHtml(s, p) {
 const ASK_TITLE = {
   move: 'Move where?', jump: 'Jump where?', fight: 'Fight a pirate?', repair: 'Repair what?',
   bump: 'Make room', stow: 'No room aboard', track: 'Which faction track?',
-  tech: 'Research a tech', peekMissions: 'Choose the next mission', line: 'Resolve this line?',
+  tech: 'Research a tech', peekMissions: 'The next missions', line: 'Resolve this line?',
   second: "Commander's second task", branch: 'Choose one', pay: 'Spend something?',
   spend: 'Pay a medal',
   takeArt: 'An artifact was left here', freeTrain: 'Free training',

@@ -356,7 +356,7 @@ export const TECHS = [
   t('replicator', 'Replicator', ['med'], ['med'], { room: 'y', fx: [['repair', 1], ['artifact', 1], ['pirateTok', 1]] }),
   t('captains_chair', "Captain's Chair", ['rep'], ['med', 'mov'], { room: 'r', fx: [['anyTrack', 1], ['anyTrack', 1]] }),
   t('auction_terminal', 'Auction Terminal', ['rep'], ['rep'], { room: 'r', fx: [{ pay: 'pirateTok', then: [['anyTrack', 2], ['artifact', 1]] }] }),
-  t('trash_compactor', 'Trash Compactor', ['med', 'mov'], ['med', 'mov'], { room: 'y', fx: [{ pay: 'pirateTok', then: ['move', 'move', ['tincan', 1]] }] }),
+  t('trash_compactor', 'Trash Compactor', ['med', 'mov'], ['med', 'mov'], { room: 'y', fx: [{ pay: 'pirateTok', then: [['repair', 2], ['anyTrack', 1]] }] }),
   t('matter_converter', 'Matter Converter', ['rep', 'med'], ['rep', 'med'], { room: 'y', fx: [{ pay: 'pirateTok', then: [['artifact', 1], 'move', 'move'] }] }),
   // The figure it hands out is the olive robot with round eyes - an ANDROID, the same icon
   // the Gold Station prints - not the plain grey cadet figure.

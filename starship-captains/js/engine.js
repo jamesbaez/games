@@ -563,7 +563,12 @@ function resolveToken(s, p, tok) {
     case 'jump': askFor(s, 'jump', { orRepair: hasAbility(s, p, 'moveOrJumpAsRepair') }); break;
     case 'fight': askFor(s, 'fight'); break;
     case 'fightSafe': askFor(s, 'fight', { safe: true }); break;
-    case 'repair': for (let i = 0; i < n; i++) repairOne(s, p); break;
+    // Several repairs are taken one at a time. Asking for all of them up front left a
+    // question open with nothing to repair whenever there was less damage than repairs.
+    case 'repair':
+      if (n > 1) push(s, { k: 'fx', fx: Array.from({ length: n }, () => ['repair', 1]), i: 0 });
+      else repairOne(s, p);
+      break;
     // Spend the tech being activated: it leaves its slot for the discard pile. Single-use
     // by construction, so a commander's second task can no longer see it.
     case 'discardThis': {

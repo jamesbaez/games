@@ -679,6 +679,28 @@ test('a damaged or occupied slot refuses a tech, but recycling replaces one', ()
   expectError(() => act(r, { type: 'choose', opt: { card: 'fleet_comms', slot: 0 } }));
 });
 
+test('two repairs with one damage ask once and then finish', () => {
+  const s = newGame();
+  const p = s.players[0];
+  p.techSlots.forEach((sl) => { sl.dmg = false; });
+  p.cargo = p.cargo.map(() => null);             // a ship starts with damage aboard
+  p.cargo[3] = { t: 'dmg' };
+  s.pending = [{ k: 'fx', fx: [['repair', 2]], i: 0 }];
+  pump(s);
+  assert.equal(ask(s).q, 'repair');
+  const g = act(s, { type: 'choose', opt: { zone: 'cargo', i: 3 } });
+  assert.equal(g.players[0].cargo[3], null);
+  assert.equal(ask(g), null, 'the second repair has nothing to fix, so nothing is asked');
+
+  // With two damage, both are asked for, one after the other.
+  const two = structuredClone(s);
+  two.players[0].cargo[4] = { t: 'dmg' };
+  let h = act(two, { type: 'choose', opt: { zone: 'cargo', i: 3 } });
+  assert.equal(ask(h).q, 'repair');
+  h = act(h, { type: 'choose', opt: { zone: 'cargo', i: 4 } });
+  assert.equal(ask(h), null);
+});
+
 test('Gateway to the Stars ends in a jump, not a move', () => {
   const s = newGame();
   s.pending = [{ k: 'fx', fx: D.missionDef('gateway_stars').lines[1].fx, i: 0 }];

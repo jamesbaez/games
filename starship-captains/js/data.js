@@ -458,7 +458,7 @@ export const MISSIONS = [
   ms('nullspace_catapult', 'Nullspace Catapult', 3, [L('r', ['coop', 2]), L('b', 'jump', 'ambush')]),
   ms('underwater_ruin', 'Underwater Ruin', 5, [L('y', ['damage', 1], ['artifact', 2]), L('b', ['nian', 3])]),
   ms('pirate_flagship', 'Pirate Flagship', 7, [L('r', ['medal', 1], 'ambush'), L('b', ['damage', 1], 'fight'), L('y', ['coop', 3])]),
-  ms('gateway_stars', 'Gateway to the Stars', 4, [L('r', ['coop', 2]), L('gold', 'peekMissions3', 'move')]),
+  ms('gateway_stars', 'Gateway to the Stars', 4, [L('r', ['coop', 2]), L('gold', 'peekMissions3', 'jump')]),
   ms('cutlass_caylus', 'The Cutlass of Caylus', 4, [L('r', ['medal', 1], ['artifact', 1]), L('y', ['nian', 2])]),
   ms('trade_negotiations', 'Trade Negotiations', 4, [L('y', { either: [[['nian', 2]], [{ pay: 'pirateTok', then: [['nian', 3]] }]] }), L('r', { either: [[['coop', 2]], [{ pay: 'artifact', then: [['coop', 3]] }]] })]),
   ms('the_duel', 'The Duel', 4, [L('y', 'ambush', ['nian', 3]), L('r', ['medal', 1])]),

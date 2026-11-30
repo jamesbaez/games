@@ -95,8 +95,9 @@ fires. It is never installed in anyone's slot, so it pays no edge bonuses and ca
 recycled.
 
 ### Gateway to the Stars is information only
-"Look at the top 3 missions, then move" leaves the deck untouched. It cannot be undone,
-because you cannot un-see it.
+"Look at the top 3 missions, then [jump]" leaves the deck untouched. It cannot be undone,
+because you cannot un-see it. The icon after "then" is the arrow in a dark circle, the
+same one as on the Jump Drive, so what follows is a jump, not a move.
 
 ---
 

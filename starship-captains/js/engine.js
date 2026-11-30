@@ -618,7 +618,7 @@ function resolveToken(s, p, tok) {
     // may put it in an empty tech slot OR REPLACE AN EXISTING TECH with it."
     case 'drawTech3': askFor(s, 'tech', { pool: drawFrom(s, 'deck', 3), recycle: true }); break;
     case 'drawOmega3': askFor(s, 'tech', { pool: drawFrom(s, 'omegaDeck', 3), omega: true, recycle: true }); break;
-    // Gateway to the Stars: "Look at the top 3 missions, then move." Information only -
+    // Gateway to the Stars: "Look at the top 3 missions, then [jump]." Information only -
     // the cards stay on the deck in the same order. Where the next mission will be dealt
     // is already public, so knowing what it is tells you where to be.
     case 'peekMissions3': askFor(s, 'peekMissions', { pool: s.missionDeck.slice(-3).reverse() }); break;

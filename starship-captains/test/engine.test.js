@@ -679,6 +679,15 @@ test('a damaged or occupied slot refuses a tech, but recycling replaces one', ()
   expectError(() => act(r, { type: 'choose', opt: { card: 'fleet_comms', slot: 0 } }));
 });
 
+test('Gateway to the Stars ends in a jump, not a move', () => {
+  const s = newGame();
+  s.pending = [{ k: 'fx', fx: D.missionDef('gateway_stars').lines[1].fx, i: 0 }];
+  pump(s);
+  assert.equal(ask(s).q, 'peekMissions');
+  const g = act(s, { type: 'choose', opt: 'ok' });
+  assert.equal(ask(g).q, 'jump', 'the icon after "then" is the jump icon');
+});
+
 test('an adapter can replace an existing tech under plain research', () => {
   const s = newGame();
   const p = s.players[0];

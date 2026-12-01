@@ -35,10 +35,21 @@ function shuffle(s, arr) {
 const bag = (s, defs, key) => shuffle(s, defs.flatMap((d) => Array.from({ length: d.n ?? 1 }, () => d[key] ?? d)));
 
 // ---------- setup ----------
-export function setup({ names, seed = Date.now(), first } = {}) {
+// Brings a save from an older version up to date; anything it can't convert comes back
+// unchanged and is ignored by the UI. v2 had one tech-slot board side, now called slotsA.
+// The new key goes in before `history`, where apply() leaves it, so that undo's replay of
+// the turn still compares equal.
+export function upgrade(st) {
+  if (st?.v !== 2) return st;
+  const up = (x) => ({ ...x, v: 3, slots: D.SLOT_BOARDS[0].id });
+  const { history, ...rest } = st;
+  return { ...up(rest), history: history ? { ...history, start: up(history.start) } : null };
+}
+
+export function setup({ names, seed = Date.now(), first, slots } = {}) {
   if (!names?.length || names.length > 4) fail('Starship Captains is for 1-4 captains.');
   const s = {
-    v: 2,
+    v: 3,
     rng: (seed >>> 0) || 1,
     round: 1,
     over: false,
@@ -62,6 +73,8 @@ export function setup({ names, seed = Date.now(), first } = {}) {
     };
   });
   s.eventsDone = 0;
+  // Which side of the tech-slot board everyone plays on.
+  s.slots = slots ?? D.SLOT_BOARDS[Math.floor(rand(s) * D.SLOT_BOARDS.length)].id;
 
   // Pirates are placed below, once the bag of tokens exists.
 
@@ -138,7 +151,7 @@ export function setup({ names, seed = Date.now(), first } = {}) {
     queue: [...D.SHIP.queue],
     cargo: Array.from({ length: D.SHIP.cargoSlots }, (_, i) => (i < D.SHIP.cargoDamaged ? { t: 'dmg' } : null)),
     excess: 0,
-    techSlots: D.SLOT_BOARD.map((sl) => ({ tech: null, dmg: sl.dmg })),
+    techSlots: D.slotBoard(s.slots).map((sl) => ({ tech: null, dmg: sl.dmg })),
     roomDmg: {}, // basic rooms knocked out by the Sabotaged Negotiations event
     medals: D.SHIP.medals,
     rings: D.SHIP.rings,
@@ -170,7 +183,7 @@ export function bonusesFor(s, p, i, card) {
   const edge = (j, side) => {
     if (j < 0 || j >= p.techSlots.length) return [];
     const t = p.techSlots[j].tech;
-    return (t ? techDef(t) : D.SLOT_BOARD[j])[side] ?? [];
+    return (t ? techDef(t) : D.slotBoard(s.slots)[j])[side] ?? [];
   };
   const left = edge(i - 1, 'R').filter((x) => (card.L ?? []).includes(x));
   const right = edge(i + 1, 'L').filter((x) => (card.R ?? []).includes(x));
@@ -208,7 +221,7 @@ function omegaScore(s, p, card) {
     commander: () => crew.filter(D.isCommander).length,
     damage: () => damageCount(p),
     figColor: () => crew.filter((f) => D.figColor(f) === c).length,
-    iconPair: () => countIconPairs(p),
+    iconPair: () => countIconPairs(s, p),
     missionColor: () => p.done.filter((id) => D.missionHasColor(D.missionDef(id), c)).length,
   }[per];
   return (count ? count() : 0) * pts2;
@@ -223,10 +236,10 @@ export const subordinates = (p, cmd) =>
 
 // Matching pairs of tech bonus icons across the whole tech-slot board, counting the
 // pair printed on the board itself wherever it is still uncovered.
-export function countIconPairs(p) {
+export function countIconPairs(s, p) {
   let n = 0;
   for (let i = 0; i < p.techSlots.length - 1; i++) {
-    const side = (j, k) => { const t = p.techSlots[j].tech; return (t ? techDef(t) : D.SLOT_BOARD[j])[k] ?? []; };
+    const side = (j, k) => { const t = p.techSlots[j].tech; return (t ? techDef(t) : D.slotBoard(s.slots)[j])[k] ?? []; };
     n += D.BONUS_ICONS.filter((ic) => side(i, 'R').includes(ic) && side(i + 1, 'L').includes(ic)).length;
   }
   return n;

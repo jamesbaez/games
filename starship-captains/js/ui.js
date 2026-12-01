@@ -5,7 +5,7 @@ import {
   setup, apply, ask, score, winners, neighbours, routesAt, routeEnd, reservedBy,
   damageCount, cargoTokens, canActivate, roomsFor, techChoices, techSlotChoices, payChoices,
   bonusesFor, techDef, sharedTech, abilities, trainCost, promoteCost, medalsAvailable,
-  countIconPairs, locDef, undoable, subordinates, GameError,
+  countIconPairs, locDef, undoable, subordinates, upgrade, GameError,
 } from './engine.js';
 import * as D from './data.js';
 import { onlineReady, createRoom, getRoom, writeRoom, watchRoom, postChat, markSeen, notify, alertTopic, packSave, unpackSave } from './net.js';
@@ -16,7 +16,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
-const SAVE_VERSION = 2; // bump with state.v in engine.js when the state shape changes
+const SAVE_VERSION = 3; // bump with state.v in engine.js when the state shape changes (see upgrade there)
 const RULEBOOK = 'https://czechgames.com/en/starship-captains/';
 const OFFLINE = 'Could not reach the game server. Check your connection and try again.';
 const RELOADING = 'Reloading the game, try again in a moment.';
@@ -38,7 +38,7 @@ let assigning = null;     // { id, at, crew: [] } while picking crew for a missi
 let artPick = [];         // cargo slots ticked to spend two artifacts on a room
 
 const esc = (x) => String(x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
-const savedState = (st) => (st?.v === SAVE_VERSION ? st : null);
+const savedState = (st) => { st = upgrade(st); return st?.v === SAVE_VERSION ? st : null; };
 const gameLink = (hash) => `${location.origin}${location.pathname}#${hash}`;
 const reloading = () => session.mode === 'online' && session.seq < 0;
 
@@ -496,7 +496,7 @@ const ICON = { rep: '\ud83d\udd27', med: '\ud83c\udf96', mov: '\u27a1\ufe0f' };
 function techSlotsHtml(s, p, mine) {
   const side = (i, k) => {
     const t = p.techSlots[i].tech;
-    return (t ? techDef(t) : D.SLOT_BOARD[i])[k] ?? [];
+    return (t ? techDef(t) : D.slotBoard(s.slots)[i])[k] ?? [];
   };
   const slot = (sl, i) => {
     const d = sl.tech && techDef(sl.tech);
@@ -528,8 +528,8 @@ function techSlotsHtml(s, p, mine) {
       ${d.room ? `<span class="tag room-${d.room}">Room: ${esc(d.fx?.length ? fxText(d.fx) : 'spend this card')}</span>` : ''}
       ${d.discard ? `<span class="muted">Discard to: ${esc(fxText(d.discard))}</span>` : ''}</div>`;
   }).join('');
-  const pairs = countIconPairs(p);
-  return `<h3>Tech slots ${pic('slotboard')}</h3>
+  const pairs = countIconPairs(s, p);
+  return `<h3>Tech slots ${pic(s.slots)}</h3>
     <div class="slotstrip">${strip}</div>
     ${notes}
     ${mine ? `<p class="muted">A connector pays out only where the <b>same</b> row is filled on

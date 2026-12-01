@@ -134,19 +134,31 @@ export const BONUS_ICONS = ['rep', 'med', 'mov']; // in resolution order, top to
 //   a WRENCH   = repair, a CURVED ARROW = move, an ORANGE COG = a damage token
 //   an upward ARROW in magenta / gold / black = advance on Cooperative / Tincan / Ni'an
 
-// Tech-slot board, one side: 6 slots, each with a set of icons on its left and right edge.
-// A tech card placed in a slot covers that slot's printed icons. Slots 1, 2, 5 and 6 start
-// damaged. The rep/rep pair facing each other across the 3|4 boundary is already a match
-// with nothing played, and is the pair the "1 point per matching pair" omega tech means by
-// "printed in the middle of your board".
-export const SLOT_BOARD = [
-  { L: [], R: [], dmg: true },
-  { L: ['mov'], R: [], dmg: true },
-  { L: ['med'], R: ['rep'], dmg: false },
-  { L: ['rep'], R: ['med'], dmg: false },
-  { L: [], R: ['mov'], dmg: true },
-  { L: [], R: [], dmg: true },
+// Tech-slot board: 6 slots, each with a set of icons on its left and right edge. A tech
+// card placed in a slot covers that slot's printed icons. The board is double-sided and
+// every captain uses the same side (rulebook p. 6), chosen at random per game. Four slots
+// start damaged on either side. The pair facing each other across the 3|4 boundary is
+// already a match with nothing played, and is the pair the "1 point per matching pair"
+// omega tech means by "printed in the middle of your board".
+export const SLOT_BOARDS = [
+  { id: 'slotsA', slots: [
+    { L: [], R: [], dmg: true },
+    { L: ['mov'], R: [], dmg: true },
+    { L: ['med'], R: ['rep'], dmg: false },
+    { L: ['rep'], R: ['med'], dmg: false },
+    { L: [], R: ['mov'], dmg: true },
+    { L: [], R: [], dmg: true },
+  ] },
+  { id: 'slotsB', slots: [
+    { L: [], R: [], dmg: true },
+    { L: ['mov'], R: [], dmg: false },
+    { L: ['rep'], R: ['med'], dmg: true },
+    { L: ['med'], R: ['rep'], dmg: true },
+    { L: [], R: ['mov'], dmg: false },
+    { L: [], R: [], dmg: true },
+  ] },
 ];
+export const slotBoard = (id) => SLOT_BOARDS.find((b) => b.id === id).slots;
 
 // --- The board, 1-3 player side ------------------------------------------------------
 // 13 planets plus Home Station. Names are ours, after the artwork, since the board

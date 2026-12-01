@@ -119,6 +119,11 @@ same one as on the Jump Drive, so what follows is a jump, not a move.
   mirror images**: Auxiliary Engine, Quantum Torpedoes, Dimensional Lockers, Omega
   Megacomputer and Time Turner. They are separate entries (`..._m`), not one entry with a
   copy count, because the edges are what the tech-slot bonuses read.
+- **Tech-slot board sides.** The board is double-sided and "everyone is using the same
+  side" (rulebook p. 6). The rulebook doesn't say how to pick, so the game picks one at
+  random, like the faction tracks. One side starts with slots 1, 2, 5 and 6 damaged and a
+  repair pair printed across the middle; the other with slots 1, 3, 4 and 6 damaged and a
+  medal pair.
 - **Tech bonuses.** When a tech goes into a slot, any edge icon matching the facing edge of
   the neighbouring slot or card pays out at once, resolved repair → medal → move.
 - **"But don't gain tech bonuses."** The three missions that say this (Experimental

@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import {
   setup, apply, ask, score, winners, neighbours, routesAt, routeEnd, reservedBy, subordinates,
-  damageCount, canActivate, roomsFor, countIconPairs, bonusesFor, GameError,
+  damageCount, canActivate, roomsFor, countIconPairs, bonusesFor, upgrade, GameError,
   techChoices, techSlotChoices, pump, undoable, revealsInfo, trainCost, promoteCost, medalsAvailable, abilities,
 } from '../js/engine.js';
 import * as D from '../js/data.js';
 
-const newGame = (seed = 42) => setup({ names: ['Ann', 'Bob'], seed, first: 0 });
+// Pinned to one side of the tech-slot board, which several tests read icons off.
+const newGame = (seed = 42) => setup({ names: ['Ann', 'Bob'], seed, first: 0, slots: 'slotsA' });
 const expectError = (fn) => assert.throws(fn, GameError);
 const act = (s, a) => apply(s, { p: s.current, ...a });
 
@@ -114,8 +115,11 @@ test('component counts match the physical game', () => {
   assert.equal(D.ARTIFACTS.length, 3);
   assert.equal(D.PIRATES.reduce((n, p) => n + p.n, 0), 30);
   assert.equal(D.SHIP.cargoSlots, 7);
-  assert.equal(D.SLOT_BOARD.length, 6);
-  assert.equal(D.SLOT_BOARD.filter((s) => s.dmg).length, 4);
+  assert.equal(D.SLOT_BOARDS.length, 2);
+  for (const b of D.SLOT_BOARDS) {
+    assert.equal(b.slots.length, 6, b.id);
+    assert.equal(b.slots.filter((s) => s.dmg).length, 4, `${b.id} damaged slots`);
+  }
   assert.equal(D.FACTIONS.flatMap((f) => f.sides).length, 6);
   // every faction side has 4 bonuses and none of them sits on the event space
   for (const f of D.FACTIONS) for (const side of f.sides) {
@@ -389,10 +393,45 @@ test('tech bonus icons match only the same icon on the facing edge', () => {
   const s = newGame();
   const p = s.players[0];
   // the board's own middle pair already matches, and nothing else does
-  assert.equal(countIconPairs(p), 1);
+  assert.equal(countIconPairs(s, p), 1);
   // slot 2's left edge prints 'med'; a card with 'med' on its right edge pairs with it
   assert.deepEqual(bonusesFor(s, p, 1, { L: [], R: ['med'] }), ['med']);
   assert.deepEqual(bonusesFor(s, p, 1, { L: [], R: ['mov'] }), []);
+});
+
+test('either side of the tech-slot board can come up, and both captains share it', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = setup({ names: ['Ann', 'Bob'], seed });
+    seen.add(s.slots);
+    const board = D.slotBoard(s.slots);
+    for (const p of s.players) {
+      assert.deepEqual(p.techSlots.map((sl) => sl.dmg), board.map((sl) => sl.dmg));
+      // each side prints exactly one ready-made pair, across the middle
+      assert.equal(countIconPairs(s, p), 1);
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['slotsA', 'slotsB']);
+  // side B's middle pair is medals, with a repair on the outer edge of slots 3 and 4
+  const b = setup({ names: ['Ann', 'Bob'], seed: 1, slots: 'slotsB' });
+  assert.deepEqual(bonusesFor(b, b.players[0], 1, { L: [], R: ['rep'] }), ['rep']);
+  assert.deepEqual(bonusesFor(b, b.players[0], 4, { L: ['rep'], R: [] }), ['rep']);
+  assert.deepEqual(bonusesFor(b, b.players[0], 1, { L: [], R: ['med'] }), []);
+});
+
+test('a save from before the second board side loads, and its turn can still be undone', () => {
+  // What a v2 game looked like: no `slots`, and the turn's start snapshot the same.
+  const old = (st) => { const { slots, ...rest } = st; return { ...rest, v: 2 }; };
+  let g = act(newGame(), { type: 'train', from: D.CADET, to: 'r' });
+  const { history, ...rest } = g;
+  const saved = JSON.parse(JSON.stringify({ ...old(rest), history: { ...history, start: old(history.start) } }));
+  const up = upgrade(saved);
+  assert.equal(up.v, 3);
+  assert.equal(up.slots, 'slotsA');
+  assert.deepEqual(up, g);
+  assert.deepEqual(undoable(up), [null]);
+  assert.equal(upgrade(g), g, 'a current save is left alone');
+  assert.equal(upgrade({ v: 1 }).v, 1, 'anything older is not converted');
 });
 
 test('a game of nothing but passes still scores, and ties are shared', () => {
@@ -1153,6 +1192,7 @@ test('every card the UI offers a picture for has one on disk', () => {
   }
   for (const t of D.STATION_TILES) assert.ok(has(`tiles/st_${t.id}`), `station tile ${t.id}`);
   for (const f of D.FACTIONS) for (const side of f.sides) assert.ok(has(`tracks/${side.id}`), `track side ${side.id}`);
+  for (const b of D.SLOT_BOARDS) assert.ok(has(b.id), `tech-slot board ${b.id}`);
   for (const r of D.PIRATE_REWARDS) assert.ok(has(`tokens/pirate_${r === 'android' ? 'android' : 'medalart'}`), `pirate token ${r}`);
   // The Tincan event is the tech on its track, not a card, so it has no crop of its own.
   for (const e of D.EVENTS.filter((e) => e.id !== 'tincan_tech')) {

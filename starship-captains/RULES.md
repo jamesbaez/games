@@ -37,7 +37,9 @@ Single characters, so the queue is a plain comparable array:
 - A **commander** does its line or room as an ensign of its colour, then takes a **second
   task**: do the same line/room again, or call a cadet or same-colour ensign up from
   anywhere in the queue. Skipping a matching line does not give up the second task: the
-  commander can still call up a subordinate (or resolve the line after all).
+  commander can still call up a subordinate (or resolve the line after all). A commander
+  on a line of the **wrong colour** resolves nothing but can still call up a subordinate:
+  the rulebook's summary (p. 22) puts "if matches color" on resolving the line twice only.
 
 ## Missions
 

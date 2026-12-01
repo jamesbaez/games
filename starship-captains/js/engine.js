@@ -459,6 +459,13 @@ function missionStep(s, f) {
   if (!f.phase) {
     if (!D.matches(fig, line.c)) {
       log(s, `${figName(fig)} is the wrong colour for that line; nothing happens.`);
+      // A commander can still command a subordinate. The rulebook's summary puts "if
+      // matches color" on resolving the line twice only, not on calling someone up.
+      if (D.isCommander(fig) && subordinates(p, fig).length) {
+        f.phase = 'ask';
+        askFor(s, 'second', { line: f.i, fig, noExtra: true });
+        return;
+      }
       f.i++;
       return;
     }
@@ -1288,6 +1295,7 @@ function choose(s, p, opt) {
       const cmd = fr.k === 'mission' ? fr.crew[fr.i] : fr.fig;
       if (opt === 'skip') { /* a commander may decline the second task */ }
       else if (opt === 'extra') {
+        if (f.noExtra) fail('That commander does not match the line, so it cannot resolve it.');
         if (fr.k === 'mission') push(s, { k: 'fx', fx: D.missionDef(fr.id).lines[fr.i].fx, i: 0 });
         else fail('Pick the room for the extra work.');
       } else if (opt && opt.room) {

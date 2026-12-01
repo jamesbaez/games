@@ -377,6 +377,7 @@ function pick(s) {
     return i >= 0 ? i : 'skip';
   }
   if (f.q === 'second') {
+    if (f.noExtra) return subordinates(p, f.fig)[0] ?? 'skip';   // wrong colour: only a call-up
     if (f.line !== undefined) return 'extra';       // on a mission: resolve the line again
     const room = roomsFor(s, p).find((r) => canActivate(f.fig, r));
     return room ? { room: room.id } : 'skip';       // in a room: work another room
@@ -697,6 +698,25 @@ test('a commander who skips a line still gets a second task', () => {
   g = act(g, { type: 'choose', opt: 'y' });
   assert.deepEqual(g.players[0].ready, ['b', 'y']);
   assert.ok(g.players[0].done.includes('metal_bugs'), 'and the mission completes');
+});
+
+test('a commander on a line of the wrong colour can still call up a subordinate', () => {
+  const s = newGame();
+  const p = s.players[0];
+  p.ready = ['Y', 'B'];
+  p.queue = ['y', 'r'];
+  p.at = Object.keys(s.missions)[0];
+  s.missions[p.at] = 'metal_bugs';               // blue line, then yellow line
+  let g = act(s, { type: 'mission', assign: ['Y', 'B'] });
+  const f = ask(g);
+  assert.equal(f.q, 'second', 'the yellow commander on the blue line is asked');
+  expectError(() => act(g, { type: 'choose', opt: 'extra' }));
+  expectError(() => act(g, { type: 'choose', opt: 'r' }));
+  g = act(g, { type: 'choose', opt: 'y' });
+  assert.deepEqual(g.players[0].ready, ['y']);
+  // The blue commander on the yellow line has nobody to call, so nothing is asked.
+  assert.equal(ask(g), null);
+  assert.ok(g.players[0].done.includes('metal_bugs'));
 });
 
 test('two repairs with one damage ask once and then finish', () => {

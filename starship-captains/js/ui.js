@@ -544,9 +544,9 @@ function secondAskHtml(s, p, f) {
   const subs = subordinates(p, cmd);
   const rooms = f.line === undefined ? roomsFor(s, p).filter((r) => canActivate(cmd, r)) : [];
   return `<p>${figName(cmd)} can do a second task.</p>
-    ${f.line !== undefined ? choose(f.skipped ? 'Resolve that mission line after all' : 'Resolve that mission line again', 'extra') : ''}
+    ${f.line !== undefined && !f.noExtra ? choose(f.skipped ? 'Resolve that mission line after all' : 'Resolve that mission line again', 'extra') : ''}
     ${rooms.map((r) => choose(`Work ${esc(r.name)} again`, { room: r.id })).join('')}
-    ${subs.length ? `<p class="muted">Or call a subordinate up from the queue:</p>` : ''}
+    ${subs.length ? `<p class="muted">${f.noExtra ? 'Wrong colour for the line, but it can still call' : 'Or call'} a subordinate up from the queue:</p>` : ''}
     ${[...new Set(subs)].map((x) => choose(`Call up ${figName(x)}`, x)).join('')}
     ${choose('Nothing', 'skip', { cls: 'secondary' })}`;
 }

@@ -679,6 +679,26 @@ test('a damaged or occupied slot refuses a tech, but recycling replaces one', ()
   expectError(() => act(r, { type: 'choose', opt: { card: 'fleet_comms', slot: 0 } }));
 });
 
+test('a commander who skips a line still gets a second task', () => {
+  const s = newGame();
+  const p = s.players[0];
+  p.ready = ['B', 'Y'];
+  p.queue = ['y', 'b'];
+  p.at = Object.keys(s.missions)[0];
+  s.missions[p.at] = 'metal_bugs';               // blue line, then yellow line
+  let g = act(s, { type: 'mission', assign: ['B', 'Y'] });
+  assert.equal(ask(g).q, 'line');
+  g = act(g, { type: 'choose', opt: 'skip' });
+  assert.equal(ask(g).q, 'second', 'the blue commander still has a second task');
+  g = act(g, { type: 'choose', opt: 'b' });
+  assert.deepEqual(g.players[0].ready, ['b'], 'the blue ensign is called up');
+  assert.equal(ask(g).q, 'line', 'then the yellow line is offered');
+  g = act(g, { type: 'choose', opt: 'skip' });
+  g = act(g, { type: 'choose', opt: 'y' });
+  assert.deepEqual(g.players[0].ready, ['b', 'y']);
+  assert.ok(g.players[0].done.includes('metal_bugs'), 'and the mission completes');
+});
+
 test('two repairs with one damage ask once and then finish', () => {
   const s = newGame();
   const p = s.players[0];

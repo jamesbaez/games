@@ -36,7 +36,8 @@ Single characters, so the queue is a plain comparable array:
   Oil Bath worth a card.
 - A **commander** does its line or room as an ensign of its colour, then takes a **second
   task**: do the same line/room again, or call a cadet or same-colour ensign up from
-  anywhere in the queue.
+  anywhere in the queue. Skipping a matching line does not give up the second task: the
+  commander can still call up a subordinate (or resolve the line after all).
 
 ## Missions
 

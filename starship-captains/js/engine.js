@@ -1269,6 +1269,10 @@ function choose(s, p, opt) {
       const m = D.missionDef(mf.id);
       if (opt === 'skip') {
         log(s, `${p.name} leaves that line alone.`);
+        // A commander still has a second task: the rulebook ties commanding a subordinate
+        // to the assignment, not to taking the line's effects (p. 14).
+        const fig = mf.crew[mf.i];
+        if (D.isCommander(fig)) { mf.phase = 'ask'; askFor(s, 'second', { line: mf.i, fig, skipped: true }); break; }
         mf.phase = null;
         mf.i++;
         break;

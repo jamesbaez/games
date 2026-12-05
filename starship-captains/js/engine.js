@@ -538,8 +538,14 @@ function finishMission(s, p, f) {
   // about or hurt - the two things the Ni'an care to hear about.
   afterTrigger(s, p, 'afterMission', (d) => !d.c || D.missionHasColor(m, d.c));
   afterTrigger(s, p, 'afterMissionWith', () => missionHad(m, ['damage', 'move', 'jump']));
+  // Oil Bath: "When an android leaves you, you may discard this card to regain it." Asked
+  // last so it is answered first. Only an installed card can be discarded, so a shared
+  // Oil Bath on the Tincan track does nothing.
+  if (f.crew.includes(D.ANDROID) && oilBathSlot(p) >= 0) askFor(s, 'oilBath');
   newMission(s, f.at);
 }
+
+const oilBathSlot = (p) => p.techSlots.findIndex((sl) => sl.tech && techDef(sl.tech).when === 'androidReturns');
 
 // After a mission is completed, the highest-numbered face-up tile moves face down onto
 // the planet just cleared, and a new mission is dealt where that tile came from.
@@ -1280,6 +1286,19 @@ function choose(s, p, opt) {
       const t = D.FACTIONS.findIndex((x) => x.id === opt);
       if (t < 0) fail('Pick a faction track.');
       push(s, { k: 'adv', t, left: f.n ?? 1, noBonus: !!f.noBonus });
+      break;
+    }
+    // Oil Bath: discard it to regain an android that just left. "Regain" reads as the
+    // gain-an-android effect, which puts the figure in the ready room (rulebook p. 15).
+    case 'oilBath': {
+      if (opt === 'skip') break;
+      const i = oilBathSlot(p);
+      if (i < 0) fail('You have no Oil Bath installed.');
+      const card = p.techSlots[i].tech;
+      p.techSlots[i].tech = null;
+      discardTech(s, card);
+      p.ready.push(D.ANDROID);
+      log(s, `${p.name} discards ${techDef(card).name} and regains the android.`);
       break;
     }
     // Resolve this mission line, or refuse it? Refusing skips the whole line.

@@ -359,6 +359,7 @@ function pick(s) {
     return i >= 0 ? i : 'drop';
   }
   if (f.q === 'line') return 'take';
+  if (f.q === 'oilBath') return 'take';
   if (f.q === 'freeTrain') {
     const from = p.ready.find((x) => x === D.CADET || D.ENSIGNS.includes(x));
     return from ? { from, to: 'r' } : 'skip';
@@ -556,6 +557,31 @@ test('a cadet matches nothing, an android matches every line and then leaves', (
   assert.equal(p.marks[D.FACTIONS.findIndex((f) => f.id === 'tincan')].sp, 3, 'android matched');
   assert.deepEqual(p.queue, [D.CADET], 'the android does not join the queue');
   assert.ok(![...p.queue, ...p.ready].includes(D.ANDROID), 'it leaves the ship entirely');
+});
+
+test('Oil Bath can be discarded to regain an android leaving after a mission', () => {
+  const { s } = atMission('peace_talks', [D.CADET, D.ANDROID]);
+  s.players[0].techSlots[2] = { tech: 'oil_bath', dmg: false };
+  const g = until(act(s, { type: 'mission', assign: [D.CADET, D.ANDROID] }), 'oilBath');
+
+  const kept = act(g, { type: 'choose', opt: 'take' });
+  let p = kept.players[0];
+  assert.equal(ask(kept), null);
+  assert.deepEqual(p.ready, [D.ANDROID], 'the android is back in the ready room');
+  assert.deepEqual(p.queue, [D.CADET]);
+  assert.equal(p.techSlots[2].tech, null, 'the card is discarded');
+  assert.ok(kept.tech.discard.includes('oil_bath'));
+
+  const gone = act(g, { type: 'choose', opt: 'skip' });
+  p = gone.players[0];
+  assert.ok(![...p.queue, ...p.ready].includes(D.ANDROID), 'declined: the android leaves');
+  assert.equal(p.techSlots[2].tech, 'oil_bath', 'and the card stays');
+
+  // No android on the mission, no question.
+  const { s: s2 } = atMission('peace_talks', ['r', 'r']);
+  s2.players[0].techSlots[2] = { tech: 'oil_bath', dmg: false };
+  let h = act(s2, { type: 'mission', assign: ['r', 'r'] });
+  while (ask(h)) { assert.notEqual(ask(h).q, 'oilBath'); h = act(h, { type: 'choose', opt: pick(h) }); }
 });
 
 test('a commander resolves its line, then either repeats it or calls up a subordinate', () => {

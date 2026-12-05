@@ -97,6 +97,13 @@ The Tincan track's face-up alpha tech becomes usable by **every** player once th
 fires. It is never installed in anyone's slot, so it pays no edge bonuses and can't be
 recycled.
 
+### Oil Bath puts the android back in the ready room
+The card: "When an android leaves you, you may discard this card to **regain** it." The
+rulebook's gain-an-android effect puts the figure in your ready room (p. 15), so a
+regained android goes there too, not into the queue. You are asked once per mission, after
+the mission completes, if an android was on it and Oil Bath is installed. Only an installed
+card can be discarded, so if Oil Bath is the Tincan track's shared tech it does nothing.
+
 ### Gateway to the Stars is information only
 "Look at the top 3 missions, then [jump]" leaves the deck untouched. It cannot be undone,
 because you cannot un-see it. The icon after "then" is the arrow in a dark circle, the
@@ -199,7 +206,6 @@ turning over, or the Gateway peek above.
 - **Solo mode** (Captain Shadow, action cards, passengers). Same call as Drillers.
 - **The 4-player board side.** The engine supports 1–4 seats but only the 1–3 player board
   is transcribed.
-- **Oil Bath, Hull Plating and the Holodeck.** These three sit in their slots and pay
-  their edge bonuses, but their printed abilities do nothing: the first two are reactive
-  (`when`) and the Holodeck copies another room. The discard-to-use techs now work - see
-  below.
+- **Hull Plating and the Holodeck.** These two sit in their slots and pay their edge
+  bonuses, but their printed abilities do nothing: Hull Plating is reactive (`when`) and
+  the Holodeck copies another room. The discard-to-use techs and Oil Bath now work.

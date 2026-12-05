@@ -418,6 +418,8 @@ function askHtml(s, p) {
     spend: () => `<p>${f.left > 1 ? `${f.left} medals still to pay. ` : ''}What do you give up?</p>
       ${payChoices(s, p).map((o) => choose(o.medal ? `A medal (${p.medals})` : esc(tokenName(p.cargo[o.i])), o)).join('')}`,
     pay: () => payAskHtml(s, p, f),
+    oilBath: () => `<p>The android is leaving. Discard Oil Bath to put it back in your ready room?</p>
+      ${choose('Discard Oil Bath, keep the android', 'take')} ${choose('Let it go', 'skip', { cls: 'secondary' })}`,
     takeArt: () => `${choose('Take the artifact', 'take')} ${choose('Leave it', 'skip', { cls: 'secondary' })}`,
     freeTrain: () => `<p>Free training — pick a crew member, then a colour:</p>
       ${p.ready.filter((x) => x === D.CADET || D.ENSIGNS.includes(x)).map((from) =>
@@ -435,7 +437,7 @@ const ASK_TITLE = {
   tech: 'Research a tech', peekMissions: 'The next missions', line: 'Resolve this line?',
   second: "Commander's second task", branch: 'Choose one', pay: 'Spend something?',
   spend: 'Pay a medal',
-  takeArt: 'An artifact was left here', freeTrain: 'Free training',
+  takeArt: 'An artifact was left here', freeTrain: 'Free training', oilBath: 'Oil Bath',
 };
 
 // A short note of what is waiting at a planet, so you know before you fly there.

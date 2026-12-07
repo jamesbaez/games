@@ -164,6 +164,10 @@ a crew member works them, so the engine treats them as rooms: activating one res
 printed effect and the card leaves its slot for the discard pile. The card is spent
 *before* its effect, so the Omega Megacomputer's research can use the slot it just vacated.
 
+Quantum Torpedoes print two fight icons and "Ignore 1 damage". The fights are offered one
+at a time and either can be declined, and the ignore covers whichever fight comes first:
+one pirate shot costs nothing, two cost 1 damage.
+
 Ram Drive reads "Take 1 damage **or** discard this to:", the same payoff either way, so
 activating it asks which.
 

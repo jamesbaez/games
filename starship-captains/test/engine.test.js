@@ -1292,6 +1292,33 @@ test('Turbo-Lasers fights without taking the damage', () => {
   assert.equal(setUpFight(true), 0, 'with Turbo-Lasers it costs none');
 });
 
+test('Quantum Torpedoes fight up to 2 pirates and ignore 1 damage', () => {
+  // Printed: "Discard this to: [fight][fight] Ignore 1 damage". One pirate shot is free;
+  // two cost 1 damage between them. Each fight may be declined.
+  const fx = D.TECHS.find((t) => t.id === 'quantum_torpedoes').discard;
+  const run = (shots) => {
+    const g = newGame();
+    const p = g.players[g.current];
+    const [a, b] = routesAt(p.at);
+    for (const i of [a, b]) g.pirates[i] = { c: D.ROUTES[i].c ?? 'red', reward: 'android' };
+    p.cargo = p.cargo.map(() => null);
+    const before = damageCount(p);
+    g.pending = [{ k: 'fx', fx, i: 0 }];
+    let out = pump(g) ?? g;
+    let fought = 0;
+    while (ask(out)) {
+      const q = ask(out);
+      const opt = q.q === 'fight' ? (fought < shots ? routesAt(p.at).find((r) => out.pirates[r]) : 'skip') : pick(out);
+      if (q.q === 'fight' && opt !== 'skip') fought++;
+      out = act(out, { type: 'choose', opt });
+    }
+    return { fought, dmg: damageCount(out.players[out.current]) - before };
+  };
+  assert.deepEqual(run(1), { fought: 1, dmg: 0 }, 'one pirate costs nothing');
+  assert.deepEqual(run(2), { fought: 2, dmg: 1 }, 'two pirates cost 1 damage');
+  assert.deepEqual(run(0), { fought: 0, dmg: 0 }, 'declining is allowed');
+});
+
 test('the only card that fights safely is the one printed that way', () => {
   const safe = D.TECHS.filter((t) => JSON.stringify(t).includes('fightSafe')).map((t) => t.id);
   assert.deepEqual(safe, ['turbo_lasers']);

@@ -377,8 +377,9 @@ function askHtml(s, p) {
       ${choose('Stay put', 'skip', { cls: 'secondary' })}`,
     fight: () => {
       const here = routesAt(p.at).filter((i) => s.pirates[i]);
+      const note = [f.left > 1 && `you can fight ${f.left} pirates, one at a time`, f.ignore && `this fight costs no damage`].filter(Boolean);
       return here.length
-        ? `${here.map((i) => choose(`${esc(pirate(s.pirates[i]))} towards ${esc(locName(routeEnd(i, p.at)))}`, i)).join('')}
+        ? `${note.length ? `<p class="muted">Quantum Torpedoes: ${note.join('; ')}.</p>` : ''}${here.map((i) => choose(`${esc(pirate(s.pirates[i]))} towards ${esc(locName(routeEnd(i, p.at)))}`, i)).join('')}
            ${choose('Do not fight', 'skip', { cls: 'secondary' })}`
         : `<p class="muted">No pirate on any route from here.</p>${choose('Continue', 'skip')}`;
     },

@@ -587,7 +587,16 @@ function resolveToken(s, p, tok) {
   switch (k) {
     case 'move': askFor(s, 'move', { orRepair: hasAbility(s, p, 'moveOrJumpAsRepair') }); break;
     case 'jump': askFor(s, 'jump', { orRepair: hasAbility(s, p, 'moveOrJumpAsRepair') }); break;
-    case 'fight': askFor(s, 'fight'); break;
+    // Quantum Torpedoes: [fight][fight] "Ignore 1 damage". The ignore is read here, not
+    // resolved on its own, because it must cover the fights before it: one pirate shot
+    // costs nothing, two cost 1 damage. Each fight is offered in turn and may be declined.
+    case 'fight': {
+      const f = top(s);
+      const ignore = f?.k === 'fx' && f.fx[f.i] === 'ignoreDamage1' ? 1 : 0;
+      if (ignore) f.i++;
+      askFor(s, 'fight', { ...(n > 1 && { left: n }), ...(ignore && { ignore }) });
+      break;
+    }
     case 'fightSafe': askFor(s, 'fight', { safe: true }); break;
     // Several repairs are taken one at a time. Asking for all of them up front left a
     // question open with nothing to repair whenever there was less damage than repairs.
@@ -659,8 +668,8 @@ function resolveToken(s, p, tok) {
       if (n2) push(s, { k: 'fx', fx: Array.from({ length: n2 }, () => ['anyTrack', 1]), i: 0 });
       break;
     }
-    // Reactive effects: these are read by the code that would deal the damage, not resolved
-    // here, so reaching them as a plain effect token is a bug.
+    // Read by the 'fight' just before it (Quantum Torpedoes), never resolved on its own,
+    // so reaching it as a plain effect token is a bug.
     case 'ignoreDamage1': fail('Damage-ignoring effects are handled when damage is dealt.');
     default: fail(`Unknown effect: ${k}`);
   }
@@ -1237,8 +1246,14 @@ function choose(s, p, opt) {
       s.pirates[i] = null;
       log(s, `${p.name} takes on the pirate and wins.`);
       // A fight normally costs 1 damage. Turbo-Lasers ("Ignore the damage") asks with
-      // safe set, so the hit never lands.
-      if (f.safe) log(s, `${p.name} ignores the damage.`);
+      // safe set, so the hit never lands; Quantum Torpedoes carry one ignore in `ignore`.
+      const ignoreLeft = (f.ignore ?? 0) - (f.safe ? 0 : Math.min(1, f.ignore ?? 0));
+      // The next of several fights is pushed first, so any question this fight's damage
+      // or reward raises (jettison, stow) is answered before it.
+      if (f.left > 1 && routesAt(p.at).some((r) => s.pirates[r])) {
+        askFor(s, 'fight', { ...(f.left > 2 && { left: f.left - 1 }), ...(ignoreLeft > 0 && { ignore: ignoreLeft }) });
+      }
+      if (f.safe || f.ignore > 0) log(s, `${p.name} ignores the damage.`);
       else takeDamage(s, p, 1);
       if (tok.reward === 'android') {
         p.ready.push(D.ANDROID);

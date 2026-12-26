@@ -8,7 +8,8 @@ import {
   countIconPairs, locDef, undoable, subordinates, upgrade, GameError,
 } from './engine.js';
 import * as D from './data.js';
-import { onlineReady, createRoom, getRoom, writeRoom, watchRoom, postChat, markSeen, notify, alertTopic, packSave, unpackSave } from './net.js';
+import { onlineReady, createRoom, getRoom, writeRoom, watchRoom, postChat, markSeen, notify, sendPush, packSave, unpackSave } from './net.js';
+import { alertState, turnOnAlerts, turnOffAlerts, refreshAlerts } from './push.js';
 
 const app = document.getElementById('app');
 const LS = {
@@ -180,8 +181,23 @@ function startOnline(code, seat) {
   });
   me.beat = setInterval(() => { if (present()) markSeen(code, seat, true); }, 30000);
   markSeen(code, seat, present());
+  refreshAlerts(code, seat).catch((e) => console.warn(e));
   render();
 }
+
+// Runs a tap in the Turn alerts box and shows the text it resolves to.
+async function alertTask(fn) {
+  try { message = await fn(); } catch (e) { console.warn(e); message = `That did not work: ${e.message}`; }
+  render();
+}
+
+// A tapped notification opens its game in the window that is already open (see sw.js).
+globalThis.navigator?.serviceWorker?.addEventListener('message', (e) => {
+  const code = e.data?.open;
+  if (!code || session?.code === code) return;
+  if (session) leave();
+  lobbyTask(() => openOnline(code));
+});
 
 const present = () => document.visibilityState === 'visible' && document.hasFocus();
 
@@ -223,12 +239,17 @@ function save(me, prev, next) {
   });
 }
 
+async function sendAlert(me, seat, text) {
+  if (await notify(me.code, seat, text) || session !== me) return;
+  message = `Saved, but the alert to ${me.state.players[seat].name} did not send.`;
+  render();
+}
+
 function alertOthers(me, prev, next) {
-  const link = gameLink(`room=${me.code}`);
   if (next.over && !prev.over) {
-    next.players.forEach((p, i) => { if (i !== me.seat) notify(me.code, i, `Game over: ${resultText(next)}.`, link); });
+    next.players.forEach((p, i) => { if (i !== me.seat) sendAlert(me, i, `Game over: ${resultText(next)}.`); });
   } else if (!next.over && next.current !== prev.current && next.current !== me.seat) {
-    notify(me.code, next.current, `Your turn against ${next.players[me.seat].name}.`, link);
+    sendAlert(me, next.current, `Your turn against ${next.players[me.seat].name}.`);
   }
 }
 
@@ -253,8 +274,7 @@ async function sendChat(me, input) {
     if (session === me) render();
     return;
   }
-  const link = gameLink(`room=${me.code}`);
-  me.state.players.forEach((p, i) => { if (i !== me.seat) notify(me.code, i, `${me.state.players[me.seat].name}: ${text}`, link, 'speech_balloon'); });
+  me.state.players.forEach((p, i) => { if (i !== me.seat) sendAlert(me, i, `${me.state.players[me.seat].name}: ${text}`); });
 }
 
 function chatHtml(s, seat) {
@@ -1121,12 +1141,16 @@ function scoresHtml(s) {
 }
 
 function alertsHtml() {
-  const topic = alertTopic(session.code, session.seat);
-  return `<details class="alerts" ${keepOpen('alerts')}><summary>🔔 Turn alerts</summary>
-    <p>To get a notification when it's your turn, even with this page closed, install the free <b>ntfy</b> app (iPhone or Android), tap + and subscribe to:</p>
-    <p><code>${esc(topic)}</code> <button class="small secondary" data-lobby="copy" data-text="${esc(topic)}">Copy</button></p>
-    <p class="muted">On a laptop, open <a href="https://ntfy.sh/${esc(topic)}" target="_blank" rel="noopener">ntfy.sh/${esc(topic)}</a> and allow notifications. No alert is sent while this game is on your screen.</p>
-  </details>`;
+  const state = alertState();
+  const test = '<button class="secondary" data-lobby="alertsTest">Send a test alert</button>';
+  const body = {
+    on: `<p>On for this device: you get a notification when it's your turn or a chat message arrives, even with this page closed. None is sent while this game is on your screen.</p>
+      <p>${test} <button class="secondary" data-lobby="alertsOff">Turn off</button></p>`,
+    off: `<p>Get a notification when it's your turn, even with this page closed.</p><p><button data-lobby="alertsOn">Turn on alerts</button></p>`,
+    blocked: '<p>Notifications are blocked for this site. Allow them in the browser\'s site settings, then reload this page.</p>',
+    unsupported: `<p>This browser can't show notifications here. On an iPhone or iPad: tap Share, then <b>Add to Home Screen</b>, open the game from its new icon, join with code <b>${esc(session.code)}</b> and turn alerts on there.</p>`,
+  }[state];
+  return `<details class="alerts" ${keepOpen('alerts')}><summary>🔔 Turn alerts${state === 'on' ? ': on' : ''}</summary>${body}</details>`;
 }
 
 // ---------- the game screen ----------
@@ -1271,6 +1295,13 @@ app.addEventListener('click', (e) => {
   }
   if (what === 'rejectMove') { pendingMove = null; render(); }
   if (what === 'leave') leave();
+  if (what === 'alertsOn') {
+    alertTask(async () => ({ on: 'Alerts are on for this device.', blocked: 'Notifications are blocked for this site.' })[await turnOnAlerts(session.code, session.seat)] || 'Alerts are still off.');
+  }
+  if (what === 'alertsOff') alertTask(async () => { await turnOffAlerts(); return 'Alerts are off for this device.'; });
+  if (what === 'alertsTest') {
+    alertTask(async () => ((await sendPush(session.code, session.seat, 'Test alert: it works!')) === 'Sent' ? 'Test alert sent. It should show up in a few seconds.' : 'No device has alerts on for this player.'));
+  }
   if (what === 'chat') {
     readChat();
     render();

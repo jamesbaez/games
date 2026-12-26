@@ -96,7 +96,7 @@ if (isMainThread) {
     for (const path of [`captains/rooms/${code}`, `captains/seen/${code}/0`, `captains/seen/${code}/1`, `captains/chat/${code}`]) await fetch(`${db}/${path}.json?x-http-method-override=DELETE`, { method: 'POST' });
   }
   const pings = Object.values(reports).flatMap((r) => r.pings);
-  if (pings.some((p) => !p.endsWith(`-p2`))) problems.push(`alert sent to a seat that had the game on screen: ${pings.join(', ')}`);
+  if (pings.some((p) => !p.endsWith('/1'))) problems.push(`alert sent to a seat that had the game on screen: ${pings.join(', ')}`);
   if (!pings.length) problems.push('no turn alerts were sent to Bob');
   // A game is only 4 rounds, so it can legitimately finish before the clock runs out.
   if (!state.over && room.seq < (fake ? 60 : 15)) problems.push(`only ${room.seq} saves`);
@@ -150,7 +150,7 @@ console.warn = (...a) => errors.push('warn: ' + a.map(String).join(' '));
 const pings = [];
 const realFetch = fetch;
 globalThis.fetch = (url, opts) => {
-  if (String(url).startsWith('https://ntfy.sh/')) { pings.push(String(url).split('?')[0]); return Promise.resolve(new Response('')); }
+  if (String(url).includes('.workers.dev/')) { pings.push(String(url).split('?')[0]); return Promise.resolve(new Response('')); }
   return realFetch(url, opts);
 };
 

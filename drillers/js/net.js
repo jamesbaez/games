@@ -6,7 +6,9 @@
 //     player joins; host is the creator's name.
 //   seen/<CODE>/<seat> = server time that seat last had the game on screen and in focus; removed when it leaves.
 //   chat/<CODE>/<id> = { seat, text }, one per chat message. The database picks the ids, which sort by time.
-// Turn alerts go to ntfy.sh, one topic per room and seat.
+//   push/<CODE>/<seat>/<device> = a browser's push subscription, as a JSON string (see push.js).
+// Turn alerts are sent by our Cloudflare Worker (relay/worker.mjs).
+const RELAY_URL = 'https://game-alerts.jamesbaezsilva.workers.dev';
 const DB_URL = 'https://drillers-6dbe9-default-rtdb.firebaseio.com'; // see README.md
 const DB = (new URLSearchParams(globalThis.location?.search).get('db') || DB_URL).replace(/\/+$/, ''); // ?db= for local testing
 export const onlineReady = !!DB;
@@ -115,13 +117,25 @@ export async function postChat(code, seat, text) {
 // are skipped; here = false as soon as it doesn't.
 export const markSeen = (code, seat, here) => put(`seen/${code}/${seat}`, here ? { '.sv': 'timestamp' } : null, true).catch(() => {});
 
-export const alertTopic = (code, seat) => `drillers-${code.toLowerCase()}-p${seat + 1}`;
+// A device's push subscription for a seat (see push.js); null removes it. False if the database refused it.
+export const savePush = (code, seat, id, subscription) => put(`push/${code}/${seat}/${id}`, subscription);
 
-// Sends a notification to a seat's ntfy topic, unless that seat has the game on screen.
-export async function notify(code, seat, message, click, tags = 'pick') {
+// Sends an alert to every device that turned alerts on for a seat. Resolves to the relay's answer.
+export async function sendPush(code, seat, message) {
+  const res = await fetch(`${RELAY_URL}/drillers/${code}/${seat}`, { method: 'POST', body: message });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text);
+  return text;
+}
+
+// Alerts a seat, unless it has the game on screen. Returns false if the alert could not be sent.
+export async function notify(code, seat, message) {
   try {
     const seen = await (await fetch(dbUrl(`seen/${code}/${seat}`))).json();
-    if (typeof seen === 'number' && Date.now() - seen < SEEN_FRESH_MS) return;
-    await fetch(`https://ntfy.sh/${alertTopic(code, seat)}?${new URLSearchParams({ title: 'Drillers', click, tags })}`, { method: 'POST', body: message });
-  } catch {}
+    if (typeof seen === 'number' && Date.now() - seen < SEEN_FRESH_MS) return true;
+    await sendPush(code, seat, message);
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -26,6 +26,17 @@
         }
       }
     },
+    "push": {
+      "$code": {
+        "$seat": {
+          ".read": true,
+          "$device": {
+            ".write": true,
+            ".validate": "$code.matches(/^[A-Z]{8}$/) && $seat.matches(/^[0-3]$/) && $device.matches(/^[0-9a-f]{16}$/) && newData.isString() && newData.val().length < 1500"
+          }
+        }
+      }
+    },
     "captains": {
       "rooms": {
         "$code": {
@@ -40,6 +51,17 @@
             ".read": true,
             ".write": true,
             ".validate": "$code.matches(/^[A-Z]{8}$/) && newData.isNumber()"
+          }
+        }
+      },
+      "push": {
+        "$code": {
+          "$seat": {
+            ".read": true,
+            "$device": {
+              ".write": true,
+              ".validate": "$code.matches(/^[A-Z]{8}$/) && $seat.matches(/^[0-3]$/) && $device.matches(/^[0-9a-f]{16}$/) && newData.isString() && newData.val().length < 1500"
+            }
           }
         }
       },

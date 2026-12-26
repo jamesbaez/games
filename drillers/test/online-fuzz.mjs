@@ -78,7 +78,7 @@ if (isMainThread) {
     for (const path of [`rooms/${code}`, `seen/${code}/0`, `seen/${code}/1`, `chat/${code}`]) await fetch(`${db}/${path}.json?x-http-method-override=DELETE`, { method: 'POST' });
   }
   const pings = Object.values(reports).flatMap((r) => r.pings);
-  if (pings.some((p) => !p.endsWith(`-p2`))) problems.push(`alert sent to a seat that had the game on screen: ${pings.join(', ')}`);
+  if (pings.some((p) => !p.endsWith('/1'))) problems.push(`alert sent to a seat that had the game on screen: ${pings.join(', ')}`);
   if (!pings.length) problems.push('no turn alerts were sent to Bob');
   if (room.seq < (fake ? 100 : 20)) problems.push(`only ${room.seq} saves`); // a real database is much slower than the fake
   console.log(JSON.stringify({ code, saves: room.seq, turnNo: state.turnNo, over: state.over, chat: chat.length, clicks: Object.fromEntries(Object.entries(reports).map(([k, r]) => [k, r.clicks])), reloads: Object.fromEntries(Object.entries(reports).map(([k, r]) => [k, r.reloads])), pings: pings.length }));
@@ -129,7 +129,7 @@ console.warn = (...a) => errors.push('warn: ' + a.map(String).join(' '));
 const pings = [];
 const realFetch = fetch;
 globalThis.fetch = (url, opts) => {
-  if (String(url).startsWith('https://ntfy.sh/')) { pings.push(String(url).split('?')[0]); return Promise.resolve(new Response('')); }
+  if (String(url).includes('.workers.dev/')) { pings.push(String(url).split('?')[0]); return Promise.resolve(new Response('')); }
   return realFetch(url, opts);
 };
 

@@ -24,12 +24,17 @@ README.md
 firebase.rules.json     Realtime Database rules for BOTH games (paste into the Firebase
                         console when they change). Drillers is at the root; Starship
                         Captains lives under captains/ so room codes can never collide.
+relay/
+  worker.mjs            Cloudflare Worker that sends alerts as Web Push notifications (deployed by hand, see README.md)
+  worker.test.mjs       node --test relay/
 drillers/
   index.html            loads js/ui.js
   css/style.css
   js/data.js            ALL game content: cards, tiles, floor cards, board numbers
   js/engine.js          pure rules engine (no DOM)
-  js/net.js             online games: Firebase REST API, ntfy turn alerts, move-link packing
+  js/net.js             online games: Firebase REST API, sending alerts, move-link packing
+  js/push.js            turning turn alerts on and off for this device (Web Push subscription)
+  sw.js                 service worker: shows notifications, caches nothing
   js/ui.js              rendering + input
   test/engine.test.js   node:test unit tests + full-game bot simulation
   test/ui-fuzz.mjs      random-click smoke test of the real UI (no browser needed)
@@ -82,10 +87,10 @@ Run both `npm test` and `npm run fuzz` after changing engine, data or UI code.
 - `rooms/<CODE>` (8 letters) = `{ seq, host, state }`. `state` is the engine state as a JSON string (the database drops empty arrays and nulls), missing until the second player joins.
 - There is no host: every device applies actions with the engine and writes the whole room. `firebase.rules.json` only accepts `seq + 1`, so a device that missed a move gets its write refused (401), drops its queued writes, and reloads. **When the rules change, the owner must paste them into the Firebase console.**
 - Writes are POSTs with `?x-http-method-override=PUT` so browsers skip the CORS preflight. Reads stream through `EventSource`, reopened on `visibilitychange`.
-- **Chat:** `chat/<CODE>/<id>` = `{ seat, text }`. Messages are added with a plain POST (the REST API's push, so the database picks ids that sort by time) and never touch `rooms/`, so they can't clash with moves. `watchRoom` streams the chat alongside the room. Sending a message alerts the other seats through their ntfy topics, with the same presence check as turn alerts.
+- **Chat:** `chat/<CODE>/<id>` = `{ seat, text }`. Messages are added with a plain POST (the REST API's push, so the database picks ids that sort by time) and never touch `rooms/`, so they can't clash with moves. `watchRoom` streams the chat alongside the room. Sending a message alerts the other seats, with the same presence check as turn alerts.
 - A seat isn't tied to a device: any device with the code can pick a player. The full state goes to every device (trusted friends); the UI shows only your own hand and top card.
-- **Turn alerts:** after a save that passes the turn, the device posts to the ntfy.sh topic `drillers-<code>-p<seat+1>`, unless that seat is present: `seen/<CODE>/<seat>` is under 45 s old. A device writes it every 30 s while the page is visible and focused, and deletes it (a `keepalive` write) on `visibilitychange`, `blur` or leaving the game. With one seat open on two devices, hiding either one counts as away.
-- localStorage: `drillers.online` (`{code, seat}` of the last online game), `drillers.local` (pass & play), `drillers.name`, `drillers.chatRead` (`{code, id}` of the newest chat message read on this device).
+- **Turn alerts:** after a save that passes the turn, the device posts the message to our Cloudflare Worker (`RELAY_URL` in both `net.js` files, code in `relay/worker.mjs`), which sends a Web Push notification to every device registered under `push/<CODE>/<seat>/<device>` (Starship Captains: `captains/push/`), unless that seat is present: `seen/<CODE>/<seat>` is under 45 s old. A device writes it every 30 s while the page is visible and focused, and deletes it (a `keepalive` write) on `visibilitychange`, `blur` or leaving the game. With one seat open on two devices, hiding either one counts as away. A device keeps alerts on for every game it opens later (`refreshAlerts`). iPhones only allow this from a Home Screen icon, hence `manifest.webmanifest` and `icon.png`. This replaced ntfy.sh on 2026-12-26: it has refused messages from web pages since 2026-12-16, and rate-limits Cloudflare's shared addresses. The Worker must have no named exports, or Cloudflare rejects it.
+- localStorage: `drillers.online` (`{code, seat}` of the last online game), `drillers.local` (pass & play), `drillers.name`, `drillers.push` (`{id, code, seat}`, set while alerts are on), `drillers.chatRead` (`{code, id}` of the newest chat message read on this device).
 
 **UI (`js/ui.js`)**
 - Every change re-renders `#app` via `innerHTML`, except that the game screen is a frame built once: its parts (`#g-top`, `#g-mine`, `#g-chat`, `#g-side`) are re-rendered, but the chat box between them isn't, so a move arriving mid-message doesn't wipe the text or close the phone keyboard. `#g-top` is `display: contents` so the sticky HUD still sticks for the whole page. The fuzz tests' fake `#app` stitches the parts back into one string.
@@ -94,7 +99,7 @@ Run both `npm test` and `npm run fuzz` after changing engine, data or UI code.
 - Pass & play shows a "pass the phone" curtain between turns.
 - **Undo:** under the action buttons, a "This turn" list shows the current player's moves, newest first, each with an ↶ Undo button or the reason it can't be undone (`undoable`, cached per state). The history lives in the game state, so undo survives reloads and device switches, and online an undo is just another save.
 - **Online saves** show immediately and queue in `session.saving`. `session.seq` is -1 while loading or reloading, and actions are refused until the room arrives.
-- **Links:** `#room=<CODE>` (invite links and ntfy alert clicks) opens that game. `#move=` (pass & play only, the Menu bar's "Move device") packs `{mode:'local', state}` with `packSave` (gzip + base64url, about 3 KB).
+- **Links:** `#room=<CODE>` (invite links and notification taps) opens that game. `#move=` (pass & play only, the Menu bar's "Move device") packs `{mode:'local', state}` with `packSave` (gzip + base64url, about 3 KB).
 - **Component images:** `pic(path)` renders a 🖼 button with `data-img="img/<path>.webp"`, which opens a full-screen viewer attached to `document.body`, so re-renders don't close it. Crops live in `drillers/img/{cards,floors,tiles}/` plus `board`, `dashboard` and `milestones`, named by the ids in `data.js`.
 
 ## Starship Captains architecture
@@ -132,7 +137,7 @@ mission crops, handy for asking the owner a question about a specific card.
 
 ## Conventions
 
-- Vanilla ES modules only: no bundler, no npm dependencies, no external scripts. The only outside services are Firebase (online games) and ntfy.sh (turn alerts), both over plain `fetch`/`EventSource`.
+- Vanilla ES modules only: no bundler, no npm dependencies, no external scripts. The only outside services are Firebase (online games) and our Cloudflare Worker (turn alerts), both over plain `fetch`/`EventSource`.
 - Game content belongs in `data.js`, not in engine code. Keep the engine free of DOM access.
 - Before assuming a rule, check `drillers/RULES.md`, then the rulebook PDF in `drillers/ref/rulebook/`, then the component photos in `drillers/ref/photos-hires/`.
 - A new game gets its own top-level folder with its own `index.html`, linked from the root `index.html`. Don't build shared code until a second game actually needs it.
@@ -175,7 +180,7 @@ Never commit anything from `ref/`. The files are large and contain the publisher
 
 ## Status and known gaps (as of 2026-09-15)
 
-- Online play replaced the PeerJS version on 2026-09-17. The database is the owner's Firebase project `drillers-6dbe9`. It has been tested with `online-fuzz` against both the fake and the real database, and with two copies of the page in headless Chrome against the real one, but **not yet on real phones**, and ntfy alerts have not been received on a real device.
+- Online play replaced the PeerJS version on 2026-09-17. The database is the owner's Firebase project `drillers-6dbe9`. It has been tested with `online-fuzz` against both the fake and the real database, and with two copies of the page in headless Chrome against the real one, but **not yet on real phones**, and turn alerts (Web Push) have not been received on a real device.
 - Solo mode (the bot boards on the back of the dashboards) is not implemented.
 - An advanced card's Buy button stays enabled without a battery tile; the engine rejects it with a message.
 - Some choices are made automatically: Toys R' Rust burns the cheapest stored mineral.
@@ -185,7 +190,7 @@ Never commit anything from `ref/`. The files are large and contain the publisher
 
 - Playable pass & play and online, with chat and undo. Tested with `npm test`, both fuzzers,
   and the online fuzz against the fake database — **never on a real phone, and never played
-  by two humans.** ntfy alerts have not been received on a real device for this game.
+  by two humans.** turn alerts (Web Push) have not been received on a real device for this game.
 - The owner must paste the updated root `firebase.rules.json` into the Firebase console
   before online play works; until then online games 401.
 - Two techs sit in their slots doing nothing: Hull Plating (reactive, `when`) and the

@@ -944,6 +944,20 @@ test('Honesty Summit pushing its own trigger back onto a bonus space pays nothin
   assert.equal(s.players[0].medals, medals, 'moving back onto the medal does not pay it');
 });
 
+test('Restore the Hive Mind counts the androids on the mission itself', () => {
+  let g = newGame();
+  const p = g.players[g.current];
+  p.at = 'rust';
+  g.missions.rust = 'hive_mind';
+  p.ready = ['A', 'A', 'A', 'A'];   // three on the mission, one left in the ready room
+  p.marks[0].sp = 0;
+  g = act(g, { type: 'mission', assign: ['A', 'A', 'A'] });
+  for (const opt of ['skip', 'skip', 'take']) g = act(g, { type: 'choose', opt });
+  let steps = 0;
+  while (ask(g)?.q === 'track') { g = act(g, { type: 'choose', opt: 'coop' }); steps++; }
+  assert.equal(steps, 4);
+});
+
 test('Explosive Crisis leaves a charge at every station for whoever docks first', () => {
   const g = fireEvent('explosive_crisis');
   for (const st of Object.values(g.stations)) assert.equal(st.bounty, 'damageAndTrack');

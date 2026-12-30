@@ -663,8 +663,11 @@ function resolveToken(s, p, tok) {
     // is already public, so knowing what it is tells you where to be.
     case 'peekMissions3': askFor(s, 'peekMissions', { pool: s.missionDeck.slice(-3).reverse() }); break;
     // "Advance 1 on a track of your choice for each android in your crew."
+    // Those on the mission still count: "Androids on the mission are still part of your crew
+    // until the mission is completed" (rulebook appendix).
     case 'trackPerAndroid': {
-      const n2 = [...p.ready, ...p.queue, ...p.away ?? []].filter((f) => f === D.ANDROID).length;
+      const onMission = s.pending?.find((fr) => fr.k === 'mission')?.crew ?? [];
+      const n2 = [...p.ready, ...p.queue, ...onMission].filter((f) => f === D.ANDROID).length;
       if (n2) push(s, { k: 'fx', fx: Array.from({ length: n2 }, () => ['anyTrack', 1]), i: 0 });
       break;
     }

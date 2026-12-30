@@ -931,6 +931,19 @@ test('Honesty Summit walks markers back, sparing bonus and starting spaces', () 
   assert.ok(g.players[0].marks[t].sp < D.EVENT_SPACE, 'the marker that triggered it also steps back');
 });
 
+test('Honesty Summit pushing its own trigger back onto a bonus space pays nothing', () => {
+  const t = D.FACTIONS.findIndex((f) => f.id === 'nian');
+  const s = newGame();
+  s.tracks[t] = { ...s.tracks[t], side: 'nianB', event: 'honesty_summit' };   // medal on space 6
+  s.eventsDone = 0;
+  s.players[0].marks[t].sp = 6;
+  const medals = s.players[0].medals;
+  s.pending = [{ k: 'adv', t, left: 3 }];
+  pump(s);
+  assert.equal(s.players[0].marks[t].sp, 8, '7, back to 6, then 7 and 8');
+  assert.equal(s.players[0].medals, medals, 'moving back onto the medal does not pay it');
+});
+
 test('Explosive Crisis leaves a charge at every station for whoever docks first', () => {
   const g = fireEvent('explosive_crisis');
   for (const st of Object.values(g.stations)) assert.equal(st.bounty, 'damageAndTrack');

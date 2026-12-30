@@ -753,8 +753,10 @@ function stepTrack(s, p, t, noBonus = false) {
   m.sp++;
   if (m.sp >= D.TRACK_LEN) { m.sp = 0; m.loops++; log(s, `${p.name} completes a lap of ${D.FACTIONS[t].name} (+${D.TRACK_LOOP_PTS}).`); }
   const side = D.FACTIONS[t].sides.find((x) => x.id === s.tracks[t].side);
-  if (m.sp === D.EVENT_SPACE) fireEvent(s, t);
+  // Read before the event fires: Honesty Summit can push this marker back onto a bonus
+  // space, and markers moved back do not trigger bonuses (rulebook p. 23).
   const bonus = noBonus ? null : side.bonus[m.sp];
+  if (m.sp === D.EVENT_SPACE) fireEvent(s, t);
   if (bonus) push(s, { k: 'fx', fx: bonus, i: 0 });
 }
 
